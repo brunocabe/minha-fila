@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minha fila</title>
+<meta name="claude:search" content="Painel pessoal em português, claro e minimalista, para guardar links de vídeos, podcasts, artigos e posts. Tem busca, galeria aleatória, cronômetro diário, anotações e flashcards por item, links complementares e calendário mensal de estudo.">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* layout: busca no topo; cronômetro ao lado da galeria; depois adicionar, lista e calendário */
+:root{--bg:#fafaf8;--card:#fff;--ink:#25272b;--muted:#73767d;--line:#e8e8e4;--accent:#5b6ee1;--soft:#eef0fc;--on:#fff;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 56px;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{margin:0;font-weight:700;text-wrap:balance}h1{font-size:1rem}h2{font-size:1.05rem}h3{font-size:.95rem}
+.muted{color:var(--muted);margin:0;font-size:.85rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;min-width:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button,.btn{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:7px 15px;cursor:pointer;font-weight:500;text-decoration:none;color:var(--ink);display:inline-block}
+button:hover,.btn:hover{border-color:var(--accent)}
+.pri{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.mini{padding:3px 11px;font-size:.8rem}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,textarea,select{width:100%;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 13px}
+label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted);min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.entre{justify-content:space-between}
+#busca{border-radius:99px;padding:13px 22px}
+.busca{position:relative}
+#achados{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 6px);max-height:60vh;overflow:auto;box-shadow:0 14px 40px rgb(30 30 60/.12);padding:8px}
+.topo{display:grid;grid-template-columns:290px minmax(0,1fr);gap:20px}
+.clock{text-align:center}
+.dial{position:relative;width:min(210px,100%);margin:10px auto 14px}
+.dial svg{display:block;width:100%}
+.dial line{stroke:var(--line);stroke-width:3;stroke-linecap:round}
+.dial line.on{stroke:var(--accent)}
+.dial .t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dial b{font-size:2.5rem;font-weight:500;font-variant-numeric:tabular-nums}
+.clock .row{justify-content:center}
+#galeria{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.capa{position:relative;display:block;width:100%;aspect-ratio:4/3;border:0;padding:0;border-radius:14px;overflow:hidden;background:var(--c1);color:var(--ink);text-align:left}
+.capa .arte{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:10px}
+.capa .ico{font-size:1.4rem;line-height:1;align-self:flex-end;color:var(--c2)}
+.capa .nome{font-weight:700;font-size:.85rem;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.capa small{display:block;color:var(--muted);font-size:.72rem}
+.capa img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.t-video{--c1:#fdecef;--c2:#c2485f}.t-podcast{--c1:#f0ecfd;--c2:#7256c8}.t-artigo{--c1:#e7f4f1;--c2:#2f8577}.t-instagram{--c1:#fdf0e4;--c2:#b96a24}.t-outro{--c1:#efefec;--c2:#6d7078}
+a:not(.btn){color:var(--accent)}
+ul{list-style:none;margin:0;padding:0}
+.item{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.item .capa{border-radius:10px}.item .capa .arte{padding:6px;justify-content:center;align-items:center}.item .capa .arte>span:last-child{display:none}.item .capa .ico{align-self:center}
+.item .tit{background:none;border:0;border-radius:6px;padding:0;text-align:left;font-weight:700;overflow-wrap:anywhere;display:block}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;margin-top:14px}
+.cal span{font-size:.72rem;color:var(--muted)}
+.cal button{border-radius:10px;padding:0;height:44px;font-size:.85rem;font-variant-numeric:tabular-nums}
+.cal .parte{background:var(--soft);border-color:var(--soft)}
+.cal .feito{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.cal .hoje{outline:2px solid var(--ink);outline-offset:1px}
+.cal .sel{border-color:var(--ink)}
+dialog{width:min(620px,calc(100% - 24px));max-height:92vh;border:0;border-radius:20px;padding:22px;background:var(--card);color:var(--ink);box-shadow:0 30px 80px rgb(20 20 50/.25)}
+dialog::backdrop{background:rgb(40 40 55/.3)}
+dialog .capa{aspect-ratio:16/8}
+.bloco{border-top:1px solid var(--line);margin-top:18px;padding-top:14px;display:flex;flex-direction:column;gap:8px}
+.flash{width:100%;text-align:left;border-radius:14px;padding:14px;min-height:64px;white-space:pre-wrap;overflow-wrap:anywhere}
+.flash.verso{background:var(--soft);border-color:var(--soft)}
+.linha{display:flex;gap:8px;align-items:center}.linha>:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.arquivo{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+[hidden]{display:none!important}
+@media (max-width:720px){.topo{grid-template-columns:minmax(0,1fr)}#galeria{grid-template-columns:repeat(2,minmax(0,1fr))}.item{grid-template-columns:60px minmax(0,1fr)}.item>.row{grid-column:2}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header class="row entre"><h1>Minha fila</h1><p class="muted" id="aviso" role="status">Carregando…</p></header>
+<div class="busca">
+  <input id="busca" type="search" placeholder="Buscar no que você já guardou: título, opinião, flashcard, link" aria-label="Buscar no que você já guardou" autocomplete="off">
+  <div class="card" id="achados" hidden></div>
+</div>
+<div class="topo">
+  <section class="card clock" aria-label="Cronômetro diário">
+    <h2>Tempo de hoje</h2>
+    <div class="dial"><svg viewBox="0 0 200 200" id="ticks" aria-hidden="true"></svg><div class="t"><b id="tempo">30:00</b><span class="muted" id="estado">para hoje</span></div></div>
+    <div class="row"><button class="pri" id="play" disabled>Começar</button><button id="zerar" disabled>Zerar</button></div>
+    <div class="row" style="margin-top:12px"><select id="meta" aria-label="Meta diária" style="width:auto"><option value="15">15 minutos</option><option value="30" selected>30 minutos</option><option value="45">45 minutos</option><option value="60">60 minutos</option></select></div>
+  </section>
+  <section class="card">
+    <div class="row entre"><h2>Galeria</h2><div class="row"><button class="mini" id="embaralhar">Embaralhar</button><button class="pri mini" id="sortear">Link aleatório</button></div></div>
+    <div id="galeria"></div>
+  </section>
+</div>
+<form class="card" id="add">
+  <div class="row" style="flex-wrap:nowrap"><input id="links" placeholder="Cole um link para guardar" aria-label="Link para guardar"><button class="pri" id="salvar" disabled>Adicionar</button></div>
+  <div class="row" style="margin-top:8px"><button type="button" class="mini" id="print">Juntar um print</button><span class="muted" id="erro" role="status"></span></div>
+</form>
+<section class="card">
+  <div class="row entre"><h2>Minha lista</h2><div class="row"><div class="row" id="status"></div><select id="filtro" aria-label="Tipo" style="width:auto"><option>Todos</option><option>Vídeo</option><option>Podcast</option><option>Artigo</option><option>Instagram</option><option>Outro</option></select></div></div>
+  <p class="muted" id="resumo" style="margin:8px 0"></p>
+  <ul id="lista"></ul>
+</section>
+<section class="card">
+  <div class="row entre"><h2 id="mes"></h2><div class="row"><button class="mini" id="ant" aria-label="Mês anterior">←</button><button class="mini" id="prox" aria-label="Próximo mês">→</button></div></div>
+  <p class="muted" id="seq"></p>
+  <div class="cal" id="cal"></div>
+  <div id="dia" style="margin-top:12px"></div>
+</section>
+<section class="card">
+  <h2>Cópia de segurança</h2>
+  <p class="muted">Baixe um arquivo com todos os registros e guarde fora daqui, como no Google Drive. Restaurar só acrescenta o que estiver faltando.</p>
+  <div class="row" style="margin-top:12px"><button class="pri" id="baixarbk" disabled>Baixar cópia</button><button id="restaurar" disabled>Restaurar de um arquivo</button></div>
+  <p class="muted" id="bkmsg" role="status" style="margin-top:8px"></p>
+  <input class="arquivo" id="bkarq" type="file" accept=".json,application/json" tabindex="-1" aria-hidden="true">
+</section>
+<details class="card"><summary>Lembrete e armazenamento</summary>
+  <div class="row" style="margin-top:12px"><label>Horário do lembrete<input type="time" id="hora" value="20:00"></label><a class="btn" id="agenda" target="_blank" rel="noopener" href="#">Criar na Google Agenda</a></div>
+  <div id="ghbox" class="bloco">
+    <h3>Salvar no GitHub</h3>
+    <p class="muted" id="ghstatus" role="status">Não conectado. A lista fica só neste navegador.</p>
+    <form id="ghform" class="row">
+      <label>Repositório privado dos dados<input id="ghrepo" placeholder="usuario/minha-fila-dados" required autocapitalize="off" spellcheck="false"></label>
+      <label>Token de acesso<input id="ghtoken" type="password" required autocomplete="off"></label>
+      <button>Conectar</button>
+    </form>
+    <div><button type="button" class="mini" id="ghsair" hidden>Desconectar deste aparelho</button></div>
+  </div>
+</details>
+</main>
+<dialog id="ficha" aria-label="Ficha do conteúdo"></dialog>
+<input class="arquivo" id="arq" type="file" accept="image/*" tabindex="-1" aria-hidden="true">
+<script>
+const $=id=>document.getElementById(id);
+const TIPOS=["Vídeo","Podcast","Artigo","Instagram","Outro"];
+let itens=new Map(),dias=new Map(),pronto=false,salvarDoc,apagarDoc,sample=null;
+let fStatus="fila",mesVisto=new Date(),diaSel=null,aberto=null,galeria=[],printNovo=null,destinoArq=null;
+function el(tag,props={},...kids){const e=document.createElement(tag);Object.assign(e,props);e.append(...kids.filter(k=>k!=null));return e}
+const botao=(txt,fn,cls="")=>el("button",{type:"button",textContent:txt,className:cls,onclick:fn});
+const chave=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const seguro=u=>/^https?:\/\//i.test(u);
+
+const abrir=(i,txt,cls)=>seguro(i.url)?el("a",{className:"btn "+cls,href:i.url,target:"_blank",rel:"noopener",textContent:txt}):null;
+function detectar(u){
+  const s=u.toLowerCase();
+  if(/instagram\.com/.test(s))return "Instagram";
+  if(/open\.spotify\.com\/(intl-[a-z]+\/)?(episode|show)|podcasts?\.apple|podcast|deezer\.com\/.*(show|episode)/.test(s))return "Podcast";
+  if(/youtube\.com|youtu\.be|vimeo\.com|tiktok\.com|twitch\.tv/.test(s))return "Vídeo";
+  return "Artigo";
+}
+function tituloDe(u,tipo){
+  try{const x=new URL(u),host=x.hostname.replace(/^www\./,"");
+    const fim=decodeURIComponent(x.pathname.split("/").filter(Boolean).pop()||"").replace(/\.\w{2,5}$/,"").replace(/[-_]+/g," ");
+    if(tipo==="Artigo"&&fim.includes(" "))return fim.charAt(0).toUpperCase()+fim.slice(1);
+    return tipo+" em "+host;
+  }catch{return u}
+}
+
+/* ---------- capas ---------- */
+const ICONE={"Vídeo":"▶","Podcast":"🎧","Artigo":"¶","Instagram":"◎","Outro":"✦"};
+const CLASSE={"Vídeo":"t-video","Podcast":"t-podcast","Artigo":"t-artigo","Instagram":"t-instagram","Outro":"t-outro"};
+let assets=null,alvo=null;
+const youtube=u=>(u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})/)||[])[1];
+function fonteCapa(i){
+  if(i.capa)return "/_blob/"+encodeURIComponent(i.capa);
+  if(i.capaData&&i.capaData.startsWith("data:image/"))return i.capaData;
+  /* o link publicado bloqueia imagens externas; a miniatura do YouTube só carrega no arquivo aberto fora dele */
+  if(!window.claude&&/^https:\/\//.test(i.thumb||""))return i.thumb;
+  const id=youtube(i.url);return id&&!window.claude?"https://i.ytimg.com/vi/"+id+"/hqdefault.jpg":null;
+}
+function capaDe(i,selo){
+  const box=el("div",{className:"capa "+(CLASSE[i.tipo]||"t-outro")});
+  let host="";try{host=new URL(i.url).hostname.replace(/^www\./,"")}catch{}
+  box.append(el("span",{className:"arte"},el("span",{className:"ico",textContent:ICONE[i.tipo]||"✦"}),el("span",{},el("span",{className:"nome",textContent:i.titulo}),el("small",{textContent:host}))));
+  const src=fonteCapa(i);if(src){const img=el("img",{alt:"",loading:"lazy",src});img.onerror=()=>img.remove();box.append(img)}
+  if(selo)box.append(el("span",{className:"selo",textContent:selo}));
+  return box;
+}
+async function reduzir(file){
+  const bmp=await createImageBitmap(file),k=Math.min(1,420/Math.max(bmp.width,bmp.height));
+  const c=el("canvas",{width:Math.round(bmp.width*k),height:Math.round(bmp.height*k)});
+  c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+  return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),"image/jpeg",.7));
+}
+async function guardarCapa(file){
+  const blob=await reduzir(file);
+  if(assets){const a=await assets.upload(blob);return {capa:a.id,capaData:null}}
+  if(window.claude)throw new Error("sem envio");
+  const data=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(blob)});
+  return {capa:null,capaData:data};
+}
+const soltarCapa=i=>{if(i.capa&&assets)assets.delete(i.capa).catch(()=>{})};
+/* ---------- dados ---------- */
+function gravar(id,dado){(dado.kind==="day"?dias:itens).set(id,dado);desenhar();salvarDoc(id,dado)}
+function remover(id){const i=itens.get(id);if(i)soltarCapa(i);itens.delete(id);desenhar();apagarDoc(id)}
+function receber(pares){itens=new Map();dias=new Map();for(const [id,d] of pares)(d.kind==="day"?dias:itens).set(id,{...d});pronto=true;desenhar()}
+const falhou=()=>{$("aviso").textContent="Não consegui salvar a última mudança. Verifique a conexão e tente de novo."};
+
+function local(){
+  const K="minha-fila";let tudo={};
+  try{tudo=JSON.parse(localStorage.getItem(K))||{}}catch{}
+  const escrever=()=>{try{localStorage.setItem(K,JSON.stringify(tudo))}catch{falhou()}};
+  salvarDoc=(id,d)=>{tudo[id]=d;escrever()};apagarDoc=id=>{delete tudo[id];escrever()};
+  $("aviso").textContent="Modo local: a lista fica salva só neste navegador.";
+  receber(Object.entries(tudo));
+}
+/* ---------- GitHub: um arquivo dados.json em repositório privado ---------- */
+const CFG="minha-fila-gh",CACHE="minha-fila-gh-cache";
+const ler=(k,p)=>{try{return JSON.parse(localStorage.getItem(k))||p}catch{return p}};
+const por=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{falhou()}};
+async function api(cfg,caminho,opc={},bruto){
+  const r=await fetch("https://api.github.com/repos/"+cfg.repo+caminho,{cache:"no-store",...opc,headers:{Authorization:"Bearer "+cfg.token,Accept:bruto?"application/vnd.github.raw+json":"application/vnd.github+json"}});
+  if(!r.ok)throw Object.assign(new Error("GitHub "+r.status),{status:r.status});
+  return r.json();
+}
+async function baixar(cfg){
+  try{
+    const meta=await api(cfg,"/contents/dados.json");
+    if(!meta.content)return {sha:meta.sha,dados:await api(cfg,"/contents/dados.json",{},true)};
+    const bytes=Uint8Array.from(atob(meta.content.replace(/\s/g,"")),c=>c.charCodeAt(0));
+    return {sha:meta.sha,dados:JSON.parse(new TextDecoder().decode(bytes))};
+  }catch(e){if(e.status===404)return {sha:undefined,dados:{}};throw e}
+}
+const base64=t=>{const b=new TextEncoder().encode(t);let s="";for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(s)};
+const juntar=(dados,mud)=>{const r={...dados};for(const [id,d] of Object.entries(mud)){if(d===null)delete r[id];else r[id]=d}return r};
+
+function github(cfg){
+  let {dados={},pend={}}=ler(CACHE,{}),timer,rodando=false;
+  const estado=t=>$("ghstatus").textContent=t;
+  const cache=()=>por(CACHE,{dados,pend});
+  const mostrar=()=>receber(Object.entries(juntar(dados,pend)));
+  async function sincronizar(){
+    if(rodando)return agendar();
+    rodando=true;
+    try{
+      const remoto=await baixar(cfg),envio={...pend};
+      dados=juntar(remoto.dados,envio);
+      if(Object.keys(envio).length){
+        await api(cfg,"/contents/dados.json",{method:"PUT",body:JSON.stringify({message:"Atualiza minha fila",content:base64(JSON.stringify(dados,null,1)),sha:remoto.sha})});
+        for(const id in envio)if(pend[id]===envio[id])delete pend[id];
+      }
+      cache();mostrar();
+      estado("Salvo em "+cfg.repo+" às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}));
+      if(Object.keys(pend).length)agendar();
+    }catch(e){
+      if(e.status===409||e.status===422)agendar();
+      else{estado(e.status===401?"Token inválido ou vencido. Desconecte e conecte com um novo.":e.status===403||e.status===404?"Sem permissão para gravar. Confira o repositório e a permissão Contents do token.":"Sem conexão com o GitHub. Vou tentar de novo.");mostrar();if(!e.status)agendar(15000)}
+    }finally{rodando=false}
+  }
+  function agendar(ms=1500){clearTimeout(timer);timer=setTimeout(sincronizar,ms)}
+  salvarDoc=(id,d)=>{pend[id]=d;cache();estado("Salvando…");agendar()};
+  apagarDoc=id=>{pend[id]=null;cache();estado("Salvando…");agendar()};
+  $("aviso").textContent="";$("ghform").hidden=true;$("ghsair").hidden=false;estado("Sincronizando…");
+  if(Object.keys(dados).length||Object.keys(pend).length)mostrar();
+  sincronizar();
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&localStorage.getItem(CFG))agendar(0)});
+  addEventListener("online",()=>agendar(0));
+  $("ghsair").onclick=()=>{
+    if(Object.keys(pend).length)return estado("Ainda há mudanças não enviadas. Espere salvar antes de desconectar.");
+    try{localStorage.removeItem(CFG);localStorage.removeItem(CACHE);localStorage.removeItem("minha-fila")}catch{}location.reload()};
+}
+$("ghform").onsubmit=async e=>{
+  e.preventDefault();
+  const cfg={repo:$("ghrepo").value.trim().replace(/^https:\/\/github\.com\//,"").replace(/(\.git)?\/?$/,""),token:$("ghtoken").value.trim()};
+  $("ghstatus").textContent="Conectando…";
+  try{
+    const info=await api(cfg,"");
+    if(!info.private){$("ghstatus").textContent="Esse repositório é público. Use um privado para os seus dados.";return}
+    const remoto=await baixar(cfg),antigos=ler("minha-fila",{}),pend={};
+    for(const id in antigos)if(!(id in remoto.dados))pend[id]=antigos[id];
+    por(CACHE,{dados:remoto.dados,pend});por(CFG,cfg);$("ghtoken").value="";github(cfg);
+  }catch(err){$("ghstatus").textContent=err.status===401?"Token inválido.":"Não consegui abrir o repositório. Confira o nome e o token."}
+};
+
+async function iniciar(){
+  const salvo=ler(CFG,null);if(salvo)return github(salvo);
+  try{
+    const [db,user]=window.claude?.use?await Promise.all([claude.use("db"),claude.use("user")]):[null,null];
+    const uid=user&&await user.id();
+    if(window.claude?.use)claude.use("assets").then(a=>{assets=a}).catch(()=>{});
+    if(!db||!uid)return local();
+    const base="data/users/"+uid,filas={};
+    const naFila=(id,fn)=>{filas[id]=(filas[id]||Promise.resolve()).then(fn).then(()=>{$("aviso").textContent=""},falhou)};
+    salvarDoc=(id,d)=>naFila(id,()=>db.doc(base+"/"+id).set(d));
+    apagarDoc=id=>naFila(id,()=>db.doc(base+"/"+id).delete());
+    db.collection(base).onSnapshot(s=>{
+      if(s.metadata?.fromCache&&!s.docs.length)return;
+      $("aviso").textContent="";receber(s.docs.map(d=>[d.id,d.data()]));
+    },()=>{$("aviso").textContent="Não consegui carregar sua lista. Recarregue a página."});
+  }catch{$("aviso").textContent="Não consegui carregar sua lista. Recarregue a página."}
+}
+
+/* ---------- cronômetro ---------- */
+const metaMin=()=>Number($("meta").value);
+const hoje=()=>chave(new Date());
+const docDia=k=>dias.get("day-"+k)||{kind:"day",date:k,secs:0,since:null,goal:metaMin()};
+function ativo(){return [...dias.values()].find(d=>d.since)}
+const total=d=>Math.min(d.goal*60,d.secs+(d.since?(Date.now()-d.since)/1000:0));
+const cumprido=d=>d&&d.secs>=d.goal*60;
+let audio;
+function apito(){if(!audio)return;[0,.3,.6].forEach(t=>{const o=audio.createOscillator(),g=audio.createGain();o.connect(g);g.connect(audio.destination);o.frequency.value=880;g.gain.value=.15;o.start(audio.currentTime+t);o.stop(audio.currentTime+t+.18)})}
+function relogio(){
+  const a=ativo();
+  if(a&&total(a)>=a.goal*60){gravar("day-"+a.date,{...a,secs:a.goal*60,since:null});apito();return}
+  const d=a||docDia(hoje()),goal=d.secs||d.since?d.goal:metaMin();
+  const feito=total({...d,goal}),resta=Math.max(0,Math.ceil(goal*60-feito));
+  const txt=String(Math.floor(resta/60)).padStart(2,"0")+":"+String(resta%60).padStart(2,"0");
+  $("tempo").textContent=txt;
+  $("estado").textContent=resta===0?"meta cumprida!":d.since?"contando":feito?"pausado":"para hoje";
+  $("play").textContent=d.since?"Pausar":resta===0?"Feito por hoje":feito?"Continuar":"Começar";
+  $("play").disabled=!pronto||resta===0;$("zerar").disabled=!pronto||!feito;
+  const acesos=Math.floor(feito/(goal*60)*60);
+  [...$("ticks").children].forEach((l,i)=>l.classList.toggle("on",i<acesos));
+  document.title=d.since?txt+" · Minha fila":"Minha fila";
+}
+
+/* ---------- captura automática ---------- */
+async function buscarDados(url){
+  if(window.claude)return {}; /* o artefato não acessa outros sites */
+  const json=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.json()};
+  const u=encodeURIComponent(url);
+  try{
+    const oembed=youtube(url)||/vimeo\.com/.test(url)?"https://noembed.com/embed?url="+u:/open\.spotify\.com/.test(url)?"https://open.spotify.com/oembed?url="+u:null;
+    if(oembed){const d=await json(oembed);if(d.title)return {titulo:d.title,thumb:d.thumbnail_url,autor:d.author_name,min:d.duration?Math.round(d.duration/60):null}}
+  }catch{}
+  try{
+    const {data:d}=await json("https://api.microlink.io/?url="+u);
+    return {titulo:d.title,thumb:d.image&&d.image.url,autor:d.author||d.publisher,min:d.video?.duration||d.audio?.duration?Math.round((d.video?.duration||d.audio.duration)/60):null};
+  }catch{return {}}
+}
+const limpar=d=>Object.fromEntries(Object.entries(d).filter(([k,v])=>v&&(k!=="thumb"||/^https:\/\//.test(v))));
+async function lerPrint(file){
+  if(!sample)return {};
+  const d=await sample.json('A imagem é um print de um conteúdo (vídeo, podcast, artigo ou post). Use somente o que está visível, sem inventar. Responda só com JSON: {"titulo": string ou null, "tipo": "Vídeo"|"Podcast"|"Artigo"|"Instagram"|"Outro", "autor": string ou null, "min": duração total em minutos ou null}',{images:await reduzir(file)});
+  return {titulo:typeof d.titulo==="string"?d.titulo:null,tipo:TIPOS.includes(d.tipo)?d.tipo:null,autor:typeof d.autor==="string"?d.autor:null,min:Number(d.min)>0?Math.round(d.min):null};
+}
+async function comPrint(file){
+  let campos={},capa={},falha="";
+  try{capa=await guardarCapa(file)}catch{falha="Não consegui guardar a imagem como capa."}
+  try{campos=limpar(await lerPrint(file))}catch{falha="Não consegui ler o print. Você pode preencher à mão na ficha."}
+  return {campos,capa,falha};
+}
+
+/* ---------- itens ---------- */
+const ordenados=()=>[...itens].sort((a,b)=>a[1].ordem-b[1].ordem);
+const fila=()=>ordenados().filter(([,i])=>!i.done);
+const info=i=>[i.tipo,i.autor,i.min?i.min+" min":null].filter(Boolean).join(" · ");
+const mudar=(id,m)=>{const i=itens.get(id);if(i)gravar(id,{...i,...m})};
+const marcar=(id,done)=>mudar(id,{done,doneAt:done?hoje():null});
+const tocar=(id,i)=>{const c=capaDe(i);const b=el("button",{type:"button",className:c.className,ariaLabel:"Abrir ficha de "+i.titulo,onclick:()=>abrirFicha(id)});b.append(...c.childNodes);return b};
+const tudoDe=i=>[i.titulo,i.url,i.tipo,i.autor,i.notas,...(i.cards||[]).flatMap(c=>[c.q,c.a]),...(i.links||[]).flatMap(l=>[l.t,l.u])].join(" ").toLowerCase();
+
+function linha(id,i,extra){
+  const marcas=[info(i),i.notas?"com opinião":null,i.cards?.length?i.cards.length+" flashcard(s)":null,i.links?.length?i.links.length+" link(s)":null].filter(Boolean).join(" · ");
+  return el("li",{className:"item"},tocar(id,i),el("div",{},el("button",{type:"button",className:"tit",textContent:i.titulo,onclick:()=>abrirFicha(id)}),el("p",{className:"muted",textContent:marcas})),extra);
+}
+function achados(){
+  const q=$("busca").value.trim().toLowerCase(),box=$("achados");box.hidden=!q;box.replaceChildren();if(!q)return;
+  const res=ordenados().filter(([,i])=>tudoDe(i).includes(q));
+  box.append(res.length?el("ul",{},...res.map(([id,i])=>linha(id,i,el("span",{className:"muted",textContent:i.done?"visto":""})))):el("p",{className:"muted",textContent:"Nada encontrado."}));
+}
+const embaralhar=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function mostrarGaleria(novo){
+  const ids=fila().map(([id])=>id);
+  galeria=novo?[]:galeria.filter(id=>ids.includes(id));
+  galeria.push(...embaralhar(ids.filter(id=>!galeria.includes(id))).slice(0,6-galeria.length));
+  $("galeria").replaceChildren(...galeria.map(id=>tocar(id,itens.get(id))));
+  if(!galeria.length)$("galeria").append(el("p",{className:"muted",textContent:pronto?"Guarde o primeiro link para montar a galeria.":"Carregando…"}));
+  $("sortear").disabled=!ids.length;$("embaralhar").disabled=ids.length<2;
+}
+function lista(){
+  const f=fila(),vis=ordenados().filter(([,i])=>(fStatus==="vistos")===!!i.done&&($("filtro").value==="Todos"||i.tipo===$("filtro").value));
+  $("status").replaceChildren(...[["fila","Para ver ("+f.length+")"],["vistos","Vistos ("+(itens.size-f.length)+")"]].map(([v,t])=>{const b=botao(t,()=>{fStatus=v;lista()},fStatus===v?"pri mini":"mini");b.setAttribute("aria-pressed",fStatus===v);return b}));
+  $("resumo").textContent=vis.length?"":"Nada por aqui ainda.";
+  $("lista").replaceChildren(...vis.map(([id,i],n)=>{
+    const acoes=el("div",{className:"row"},botao(i.done?"Voltar":"Já vi",()=>marcar(id,!i.done),"mini"));
+    if(!i.done){
+      const troca=d=>{const [b,y]=vis[n+d];mudar(id,{ordem:y.ordem});mudar(b,{ordem:i.ordem})};
+      const up=botao("↑",()=>troca(-1),"mini"),down=botao("↓",()=>troca(1),"mini");
+      up.ariaLabel="Subir na fila";down.ariaLabel="Descer na fila";up.disabled=n===0;down.disabled=n===vis.length-1;acoes.append(up,down);
+    }
+    return linha(id,i,acoes);
+  }));
+}
+
+/* ---------- ficha ---------- */
+let adiado=null;
+const salvarJa=()=>{if(adiado){clearTimeout(adiado.t);const f=adiado.fn;adiado=null;f()}};
+const depois=fn=>{clearTimeout(adiado?.t);adiado={fn,t:setTimeout(salvarJa,900)}};
+function abrirFicha(id){
+  salvarJa();const i=itens.get(id);if(!i)return;aberto=id;
+  $("busca").value="";achados();
+  const d=$("ficha");
+  const campo=(rotulo,chave,tipo="input",props={})=>{const c=el(tipo,{id:"f-"+chave,...props});c.value=i[chave]||"";
+    const salva=()=>mudar(id,{[chave]:chave==="min"?Number(c.value)||null:chave==="titulo"?c.value.trim()||itens.get(id)?.titulo:c.value});
+    c.oninput=()=>depois(salva);c.onchange=()=>{salvarJa();salva()};return el("label",{},rotulo,c)};
+  const tipo=campo("Tipo","tipo","select");const s=tipo.querySelector("select");s.append(...TIPOS.map(t=>el("option",{textContent:t})));s.value=i.tipo;
+  const cards=el("div",{className:"bloco"}),links=el("div",{className:"bloco"});
+  const vistoBtn=botao(i.done?"Voltar para a fila":"Já vi",()=>{marcar(id,!itens.get(id).done);vistoBtn.textContent=itens.get(id).done?"Voltar para a fila":"Já vi"});
+  const msg=el("span",{className:"muted"});
+  const atualizar=window.claude?null:botao("Atualizar pelo link",async()=>{msg.textContent="Buscando…";const n=limpar(await buscarDados(i.url));if(!Object.keys(n).length){msg.textContent="Esse site não entregou os dados.";return}salvarJa();mudar(id,n);abrirFicha(id)},"mini");
+  const porPrint=botao(sample?"Preencher por um print":"Trocar capa",()=>{destinoArq=id;$("arq").click()},"mini");
+  const excluir=botao("Excluir",()=>{if(excluir.dataset.ok){d.close();remover(id)}else{excluir.dataset.ok=1;excluir.textContent="Confirmar exclusão"}},"mini");
+  d.replaceChildren(
+    el("div",{className:"row entre",style:"margin-bottom:12px"},el("h2",{textContent:"Ficha"}),botao("Fechar",()=>d.close(),"mini")),
+    capaDe(i),
+    el("div",{className:"row",style:"margin-top:12px"},abrir(i,"Abrir","pri"),vistoBtn),
+    el("div",{style:"display:grid;gap:8px;margin-top:14px"},campo("Título","titulo"),el("div",{className:"row"},tipo,campo("Autor ou canal","autor"),campo("Minutos","min","input",{type:"number",min:1}))),
+    el("div",{className:"row",style:"margin-top:10px"},porPrint,atualizar,msg),
+    el("div",{className:"bloco"},campo("Minha opinião sobre o assunto","notas","textarea",{rows:4,placeholder:"O que achei, o que aprendi, o que discordo…"})),
+    cards,links,
+    el("div",{className:"bloco"},el("div",{},excluir)));
+  desenharCards(id,cards);desenharLinks(id,links);
+  if(!d.open)d.showModal();d.scrollTop=0;
+}
+function desenharCards(id,box){
+  const lst=itens.get(id).cards||[];
+  const q=el("input",{id:"cq",placeholder:"Frente: pergunta",ariaLabel:"Pergunta"}),a=el("input",{id:"ca",placeholder:"Verso: resposta",ariaLabel:"Resposta"});
+  const form=el("form",{},el("div",{style:"display:grid;gap:8px"},q,a,el("div",{},el("button",{textContent:"Criar flashcard",className:"mini"}))));
+  form.onsubmit=e=>{e.preventDefault();if(!q.value.trim()||!a.value.trim())return;mudar(id,{cards:[...lst,{q:q.value.trim(),a:a.value.trim()}]});desenharCards(id,box)};
+  box.replaceChildren(el("h3",{textContent:"Flashcards"}),...lst.map((c,n)=>{
+    const face=botao(c.q,()=>{const v=face.classList.toggle("verso");face.textContent=v?c.a:c.q},"flash");face.title="Toque para virar";
+    const x=botao("Apagar",()=>{mudar(id,{cards:lst.filter((_,k)=>k!==n)});desenharCards(id,box)},"mini");
+    return el("div",{className:"linha"},face,x)}),form);
+}
+function desenharLinks(id,box){
+  const lst=itens.get(id).links||[];
+  const t=el("input",{id:"lt",placeholder:"Nome (opcional)",ariaLabel:"Nome do link"}),u=el("input",{id:"lu",placeholder:"https://",ariaLabel:"Link complementar"});
+  const form=el("form",{},el("div",{style:"display:grid;gap:8px"},u,t,el("div",{},el("button",{textContent:"Adicionar link",className:"mini"}))));
+  form.onsubmit=async e=>{e.preventDefault();const url=normalizar(u.value.trim());if(!url)return;
+    const nome=t.value.trim()||(await buscarDados(url)).titulo||tituloDe(url,detectar(url));
+    mudar(id,{links:[...(itens.get(id).links||[]),{u:url,t:nome}]});desenharLinks(id,box)};
+  box.replaceChildren(el("h3",{textContent:"Links complementares"}),...lst.map((l,n)=>el("div",{className:"linha"},
+    seguro(l.u)?el("a",{href:l.u,target:"_blank",rel:"noopener",textContent:l.t}):el("span",{textContent:l.t}),
+    botao("Apagar",()=>{mudar(id,{links:lst.filter((_,k)=>k!==n)});desenharLinks(id,box)},"mini"))),form);
+}
+
+/* ---------- calendário ---------- */
+function calendario(){
+  const a=mesVisto.getFullYear(),m=mesVisto.getMonth(),n=new Date(a,m+1,0).getDate();
+  const nome=mesVisto.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});$("mes").textContent=nome.charAt(0).toUpperCase()+nome.slice(1);
+  const box=$("cal");box.replaceChildren(..."DSTQQSS".split("").map(t=>el("span",{textContent:t})));
+  for(let k=0;k<new Date(a,m,1).getDay();k++)box.append(el("i"));
+  let estudados=0;
+  for(let dd=1;dd<=n;dd++){
+    const k=chave(new Date(a,m,dd)),d=dias.get("day-"+k),seg=d?total(d):0;if(seg>=60)estudados++;
+    const b=botao(dd,()=>{diaSel=k;calendario()},[cumprido(d)?"feito":seg>=60?"parte":"",k===hoje()?"hoje":"",k===diaSel?"sel":""].join(" ").trim());
+    b.ariaLabel=dd+": "+Math.floor(seg/60)+" minutos";box.append(b);
+  }
+  let s=0;const dt=new Date();if(!cumprido(dias.get("day-"+chave(dt))))dt.setDate(dt.getDate()-1);
+  while(cumprido(dias.get("day-"+chave(dt)))){s++;dt.setDate(dt.getDate()-1)}
+  $("seq").textContent=estudados+(estudados===1?" dia":" dias")+" com estudo neste mês · sequência atual: "+s+" · cor cheia = meta cumprida";
+  const det=$("dia");det.replaceChildren();
+  if(diaSel){const d=dias.get("day-"+diaSel),vistos=ordenados().filter(([,i])=>i.doneAt===diaSel);
+    det.append(el("h3",{textContent:diaSel.split("-").reverse().join("/")+" · "+Math.floor(d?total(d)/60:0)+" min"}),
+      vistos.length?el("ul",{},...vistos.map(([id,i])=>linha(id,i))):el("p",{className:"muted",textContent:"Nenhum item marcado como visto nesse dia."}))}
+}
+function desenhar(){
+  const d=dias.get("day-"+hoje());if(d&&(d.secs||d.since))$("meta").value=d.goal;
+  $("salvar").disabled=$("baixarbk").disabled=$("restaurar").disabled=!pronto;mostrarGaleria();lista();achados();calendario();relogio();
+}
+
+/* ---------- cópia de segurança ---------- */
+let downloads=null;
+const comoData=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
+async function copia(){
+  salvarJa();const registros={};let semCapa=0;
+  for(const [id,d] of [...itens,...dias]){
+    const r={...d};
+    if(r.capa){try{const res=await fetch("/_blob/"+encodeURIComponent(r.capa));if(!res.ok)throw 0;r.capaData=await comoData(await res.blob());r.capa=null}catch{semCapa++}}
+    registros[id]=r;
+  }
+  return {texto:JSON.stringify({app:"minha-fila",feitoEm:new Date().toISOString(),registros},null,1),semCapa};
+}
+$("baixarbk").onclick=async()=>{
+  $("bkmsg").textContent="Preparando…";
+  try{
+    const {texto,semCapa}=await copia(),filename="minha-fila-"+hoje()+".json";
+    if(window.claude){if(!downloads)throw 0;await downloads.save({filename,data:texto})}
+    else{const a=el("a",{href:URL.createObjectURL(new Blob([texto],{type:"application/json"})),download:filename});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+    $("bkmsg").textContent="Cópia gerada com "+itens.size+" item(ns)."+(semCapa?" "+semCapa+" capa(s) ficaram de fora.":"");
+  }catch{$("bkmsg").textContent="A cópia não foi baixada. Tente de novo pelo navegador."}
+};
+const valido=(id,d)=>/^(item|day)-[\w-]+$/.test(id)&&d&&(d.kind==="item"?typeof d.url==="string"&&typeof d.titulo==="string":d.kind==="day"&&/^\d{4}-\d{2}-\d{2}$/.test(d.date)&&d.goal>0);
+$("restaurar").onclick=()=>$("bkarq").click();
+$("bkarq").onchange=async()=>{
+  const f=$("bkarq").files[0];$("bkarq").value="";if(!f||!pronto)return;
+  try{
+    const {app,registros}=JSON.parse(await f.text());if(app!=="minha-fila")throw 0;
+    const novos=Object.entries(registros).filter(([id,d])=>valido(id,d)&&!itens.has(id)&&!dias.has(id));
+    novos.forEach(([id,d])=>gravar(id,d));
+    $("bkmsg").textContent=novos.length?novos.length+" registro(s) restaurado(s).":"Tudo desse arquivo já está aqui.";
+  }catch{$("bkmsg").textContent="Esse arquivo não é uma cópia da Minha fila."}
+};
+
+/* ---------- eventos ---------- */
+for(let i=0;i<60;i++){const a=i/60*2*Math.PI,l=document.createElementNS("http://www.w3.org/2000/svg","line");
+  const s=Math.sin(a),c=Math.cos(a);l.setAttribute("x1",100+89*s);l.setAttribute("y1",100-89*c);l.setAttribute("x2",100+96*s);l.setAttribute("y2",100-96*c);$("ticks").append(l)}
+$("play").onclick=()=>{
+  try{audio=audio||new AudioContext();audio.resume()}catch{}
+  const a=ativo();
+  if(a)return gravar("day-"+a.date,{...a,secs:total(a),since:null});
+  const k=hoje(),d=docDia(k);
+  gravar("day-"+k,{...d,goal:d.secs?d.goal:metaMin(),since:Date.now()});
+};
+$("zerar").onclick=()=>{const d=ativo()||docDia(hoje());gravar("day-"+d.date,{...d,secs:0,since:null,goal:metaMin()})};
+$("meta").onchange=()=>{const k=hoje(),d=dias.get("day-"+k);
+  try{localStorage.setItem("minha-fila-meta",$("meta").value)}catch{}
+  if(d)gravar("day-"+k,{...d,secs:total(d),since:d.since?Date.now():null,goal:metaMin()});else relogio()};
+try{const m=localStorage.getItem("minha-fila-meta");if(m)$("meta").value=m}catch{}
+const normalizar=v=>{if(!v)return null;const u=/^https?:\/\//i.test(v)?v:"https://"+v;try{return new URL(u).hostname.includes(".")?u:null}catch{return null}};
+$("add").onsubmit=async e=>{
+  e.preventDefault();if(!pronto)return;
+  const texto=$("links").value.trim();
+  const achado=texto.match(/https?:\/\/\S+/i),url=achado?achado[0]:normalizar(texto);
+  if(!url){$("erro").textContent="Cole um link válido, como https://youtube.com/…";return}
+  if([...itens.values()].some(i=>i.url===url)){$("erro").textContent="Esse link já está guardado. Use a busca para abrir.";return}
+  /* texto compartilhado junto com o link vira título */
+  const junto=achado?texto.replace(url,"").trim():"";
+  $("salvar").disabled=true;$("erro").textContent="Captando informações…";
+  const auto=limpar(await buscarDados(url));
+  const lido=printNovo?await comPrint(printNovo):{campos:{},capa:{},falha:""};
+  const tipo=detectar(url),id="item-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  gravar(id,{kind:"item",url,tipo,titulo:junto||tituloDe(url,tipo),ordem:Date.now(),done:false,...auto,...lido.campos,...lido.capa,...(tipo!=="Artigo"?{tipo}:{})});
+  printNovo=null;$("print").textContent="Juntar um print";$("add").reset();$("salvar").disabled=false;fStatus="fila";desenhar();
+  $("erro").textContent=lido.falha||"Guardado. Toque no item para conferir ou corrigir.";
+};
+$("print").onclick=()=>{destinoArq=null;$("arq").click()};
+const escolherPrint=f=>{printNovo=f;$("print").textContent="Print anexado ✓"};
+$("links").addEventListener("paste",e=>{const f=[...e.clipboardData.files].find(x=>x.type.startsWith("image/"));if(f){e.preventDefault();escolherPrint(f)}});
+$("arq").onchange=async()=>{
+  const f=$("arq").files[0],id=destinoArq;$("arq").value="";if(!f)return;
+  if(!id)return escolherPrint(f);
+  $("aviso").textContent="Lendo a imagem…";
+  const r=await comPrint(f),i=itens.get(id);$("aviso").textContent=r.falha;if(!i)return;
+  salvarJa();if(r.capa.capa||r.capa.capaData)soltarCapa(i);mudar(id,{...r.campos,...r.capa});if($("ficha").open&&aberto===id)abrirFicha(id);
+};
+$("busca").oninput=achados;
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("ficha").open){$("busca").value="";achados()}});
+$("filtro").onchange=lista;
+$("embaralhar").onclick=()=>mostrarGaleria(true);
+$("sortear").onclick=()=>{const f=fila().filter(([id])=>id!==aberto||fila().length===1);if(f.length)abrirFicha(f[Math.floor(Math.random()*f.length)][0])};
+$("ficha").addEventListener("close",()=>{salvarJa();desenhar()});
+addEventListener("pagehide",salvarJa);
+$("ant").onclick=()=>{mesVisto=new Date(mesVisto.getFullYear(),mesVisto.getMonth()-1,1);diaSel=null;calendario()};
+$("prox").onclick=()=>{mesVisto=new Date(mesVisto.getFullYear(),mesVisto.getMonth()+1,1);diaSel=null;calendario()};
+function agenda(){
+  const [h,m]=($("hora").value||"20:00").split(":").map(Number);
+  const ini=new Date();ini.setHours(h,m,0,0);const fim=new Date(ini.getTime()+metaMin()*60000);
+  const f=d=>chave(d).replace(/-/g,"")+"T"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+"00";
+  $("agenda").href="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("Ver algo da Minha fila ("+metaMin()+" min)")+"&dates="+f(ini)+"/"+f(fim)+"&recur="+encodeURIComponent("RRULE:FREQ=DAILY");
+}
+$("hora").oninput=agenda;$("meta").addEventListener("change",agenda);
+$("agenda").onpointerdown=agenda;agenda();
+addEventListener("claude:export",e=>e.detail.setRows("#lista",ordenados().map(([,i])=>({"Título":i.titulo,"Tipo":i.tipo,"Minutos":i.min||"","Visto":i.done?"sim":"não","Link":i.url}))));
+const campos=["links"];
+window.claude?.hot?.snapshot(()=>Object.fromEntries(campos.map(c=>[c,$(c).value])));
+const restaurar=d=>campos.forEach(c=>{if(d?.[c])$(c).value=d[c]});
+if(window.claude?.hot?.ready)window.claude.hot.ready(restaurar);else restaurar(window.claude?.hot?.data);
+setInterval(()=>{if(pronto)relogio()},500);
+let dataAtual=hoje();setInterval(()=>{if(pronto&&hoje()!==dataAtual){dataAtual=hoje();desenhar()}},30000);
+if(window.claude){$("ghbox").hidden=true;
+  claude.use("downloads").then(d=>{downloads=d}).catch(()=>{});
+  claude.use("sample").then(async s=>{if(s&&(await s.limits().catch(()=>null))?.images)sample=s}).catch(()=>{})}
+desenhar();iniciar();
+</script>
+</body>
+</html>
